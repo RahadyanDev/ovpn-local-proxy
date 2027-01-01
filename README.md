@@ -72,6 +72,30 @@ curl.exe --proxy socks5h://127.0.0.1:1080 https://api.ipify.org
 
 The first line is your real ISP address; the other two are the VPN exit.
 
+### Proving it in Edge/Chrome with an extension
+
+[Proxy SwitchyOmega 3 (ZeroOmega)](https://github.com/zero-peak/ZeroOmega)
+is a maintained Manifest V3 proxy switcher for Chrome and Edge (the
+original SwitchyOmega is Manifest V2 and no longer runs in current
+Chrome). Install it from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/pfnededegaaopdmhkdmcofjmoldfiped)
+or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/zeroomegaproxy-switchy-/dmaldhchmoafliphkijbfhaomcgglmgd),
+then:
+
+1. **New profile… → Proxy Profile**, name it e.g. `JP`.
+2. Protocol `SOCKS5`, server `127.0.0.1`, port `1080`, **Apply changes**.
+   (If you set `proxy_username`/`proxy_password`, choose protocol
+   `HTTP` instead: Chromium cannot send SOCKS5 credentials.)
+3. Click the ZeroOmega toolbar icon and select `JP`.
+4. Open <https://api.ipify.org> — it shows the VPN exit IP. Switch the
+   icon back to **Direct** and reload: your real ISP IP returns. A
+   second browser without the extension stays on the ISP IP the whole
+   time.
+
+Add one ZeroOmega profile per `[[proxy]]` port (JP `1080`, KR `1081`,
+…) to switch countries with one click. FoxyProxy is a good alternative
+extension with the same idea.
+
 ### Quick mode (no config file)
 
 ```powershell
