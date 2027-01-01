@@ -211,53 +211,65 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--force", action="store_true")
     p_init.set_defaults(func=cmd_init)
 
+    def add_quick(p: argparse.ArgumentParser) -> None:
+        """Quick mode: a single .ovpn file instead of config.toml."""
+        p.add_argument("--ovpn", help="quick mode: use a single .ovpn file")
+        p.add_argument("--port", type=int, default=1080, help="quick mode port")
+        p.add_argument("--listen", default="127.0.0.1", help="quick mode listen IP")
+        p.add_argument("--name", default="proxy", help="quick mode name")
+        p.add_argument("--username", help="quick mode OpenVPN username")
+        p.add_argument(
+            "--username-env", help="env var holding the OpenVPN username"
+        )
+        p.add_argument(
+            "--password-env", help="env var holding the OpenVPN password"
+        )
+        p.add_argument("--proxy-username", help="require this proxy username")
+        p.add_argument(
+            "--proxy-password-env", help="env var holding the proxy password"
+        )
+        p.add_argument(
+            "--dns", default="1.1.1.1", help="DNS server inside the tunnel"
+        )
+        p.add_argument("--connect-timeout", type=float, default=30.0)
+        p.add_argument(
+            "--health-interval",
+            type=float,
+            default=60.0,
+            help="seconds between exit-IP health probes (0 = off)",
+        )
+        p.add_argument("--no-restart", action="store_true")
+        p.add_argument(
+            "--allow-lan",
+            action="store_true",
+            help="allow a non-loopback listen address (proxy auth required)",
+        )
+        p.add_argument(
+            "--allow-private",
+            action="store_true",
+            help="allow the proxy to reach private/VPN-side addresses",
+        )
+
     p_list = sub.add_parser("list", help="list configured proxies")
     add_config(p_list)
     p_list.set_defaults(func=cmd_list)
 
     p_doctor = sub.add_parser("doctor", help="check config, .ovpn files and sing-box")
     add_config(p_doctor)
+    add_quick(p_doctor)
     p_doctor.set_defaults(func=cmd_doctor)
 
     p_check = sub.add_parser(
         "check", help="validate everything, including `sing-box check`"
     )
     add_config(p_check)
+    add_quick(p_check)
     p_check.set_defaults(func=cmd_check)
 
     p_run = sub.add_parser("run", help="run the proxy/proxies")
     add_config(p_run)
     p_run.add_argument("names", nargs="*", help="only run these proxy names")
-    p_run.add_argument("--ovpn", help="quick mode: run a single .ovpn file")
-    p_run.add_argument("--port", type=int, default=1080, help="quick mode port")
-    p_run.add_argument("--listen", default="127.0.0.1", help="quick mode listen IP")
-    p_run.add_argument("--name", default="proxy", help="quick mode name")
-    p_run.add_argument("--username", help="quick mode OpenVPN username")
-    p_run.add_argument("--username-env", help="env var holding the OpenVPN username")
-    p_run.add_argument("--password-env", help="env var holding the OpenVPN password")
-    p_run.add_argument("--proxy-username", help="require this proxy username")
-    p_run.add_argument(
-        "--proxy-password-env", help="env var holding the proxy password"
-    )
-    p_run.add_argument("--dns", default="1.1.1.1", help="DNS server inside the tunnel")
-    p_run.add_argument("--connect-timeout", type=float, default=30.0)
-    p_run.add_argument(
-        "--health-interval",
-        type=float,
-        default=60.0,
-        help="seconds between exit-IP health probes (0 = off)",
-    )
-    p_run.add_argument("--no-restart", action="store_true")
-    p_run.add_argument(
-        "--allow-lan",
-        action="store_true",
-        help="allow a non-loopback listen address (proxy auth required)",
-    )
-    p_run.add_argument(
-        "--allow-private",
-        action="store_true",
-        help="allow the proxy to reach private/VPN-side addresses",
-    )
+    add_quick(p_run)
     p_run.set_defaults(func=cmd_run)
     return parser
 

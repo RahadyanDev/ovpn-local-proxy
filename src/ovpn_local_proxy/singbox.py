@@ -183,7 +183,7 @@ def build_config(proxy: ProxyConfig, endpoint: dict[str, Any]) -> dict[str, Any]
         rules.append({"ip_cidr": _PRIVATE_CIDRS, "action": "reject"})
     rules.append({"ip_version": 6, "action": "reject"})
     return {
-        "log": {"level": "warn", "timestamp": False},
+        "log": {"level": "info", "timestamp": False},
         "dns": {
             "servers": [
                 {"type": "local", "tag": "dns-local"},

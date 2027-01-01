@@ -115,6 +115,7 @@ class ProxyRunner(threading.Thread):
                 process, config_path = self._start(parsed, remote)
             except Exception as exc:
                 errors.append(f"{label}: {exc}")
+                _log(proxy.name, f"{label} failed to start: {exc}")
                 continue
             try:
                 exit_ip = self._wait_ready(process)
@@ -159,22 +160,22 @@ class ProxyRunner(threading.Thread):
             pass
         process = subprocess.Popen(
             [str(self.sing_box), "run", "-c", str(config_path)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
             text=True,
             encoding="utf-8",
             errors="replace",
         )
         self._process = process
         threading.Thread(
-            target=self._forward_stderr, args=(process,), daemon=True
+            target=self._forward_output, args=(process,), daemon=True
         ).start()
         return process, config_path
 
-    def _forward_stderr(self, process: subprocess.Popen) -> None:
-        if process.stderr is None:
+    def _forward_output(self, process: subprocess.Popen) -> None:
+        if process.stdout is None:
             return
-        for line in process.stderr:
+        for line in process.stdout:
             line = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
             if line:
                 _log(self.proxy.name, f"sing-box: {line}")
