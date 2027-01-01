@@ -1,0 +1,28 @@
+# ovpn-local-proxy configuration.
+# Each [[proxy]] is one local HTTP+SOCKS5 proxy port backed by one
+# OpenVPN profile. Applications pointed at the port use the VPN exit;
+# everything else on this machine keeps the regular connection.
+
+# Optional: path to the sing-box binary (default: ./bin/sing-box.exe,
+# ./bin/sing-box, then PATH; or the SING_BOX_BIN environment variable).
+# sing_box_bin = "bin/sing-box.exe"
+
+[[proxy]]
+name = "jp"
+listen = "127.0.0.1"
+port = 1080
+ovpn = "vpn/jp.ovpn"
+# Credentials for auth-user-pass profiles. Prefer environment variables
+# over writing secrets here: username = "${OVPN_USER}"
+username = ""
+password = ""
+dns = "1.1.1.1"
+
+# A second profile is just another port:
+# [[proxy]]
+# name = "kr"
+# listen = "127.0.0.1"
+# port = 1081
+# ovpn = "vpn/kr.ovpn"
+# username = "${OVPN_USER}"
+# password = "${OVPN_PASS}"
