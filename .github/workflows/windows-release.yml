@@ -23,7 +23,7 @@ jobs:
         run: |
           python -m pip install pyinstaller
           python -m PyInstaller --onefile --name ovpn-local-proxy `
-            --paths src src/ovpn_local_proxy/__main__.py
+            --paths src entry.py
           .\dist\ovpn-local-proxy.exe --help
       - name: Package
         shell: pwsh
