@@ -2320,7 +2320,7 @@ dependencies = [
 
 [[package]]
 name = "ovpn-local-proxy-gui"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "eframe",
  "keyring",

@@ -17,6 +17,7 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Arc, Mutex};
 
 use eframe::egui;
 use serde::{Deserialize, Serialize};
@@ -88,6 +89,14 @@ struct Running {
 enum Msg {
     Log(String, String), // profile name, line
     Exited(String),
+}
+
+/// Tray events arrive on a dedicated thread: when the window is hidden
+/// in the tray, eframe may stop calling `update`, so polling the tray
+/// receivers there would leave Quit/Show clicks unprocessed forever.
+enum TrayMsg {
+    Menu(muda::MenuId),
+    DoubleClick,
 }
 
 // ---------------------------------------------------------------- paths
@@ -238,8 +247,10 @@ struct App {
     rx: Receiver<Msg>,
     tray: Option<TrayIcon>,
     tray_show: Option<muda::MenuId>,
-    tray_quit: Option<muda::MenuId>,
+    tray_quit: Arc<Mutex<Option<muda::MenuId>>>,
     tray_profiles: Vec<(muda::MenuId, usize)>,
+    tray_rx: Receiver<TrayMsg>,
+    child_pids: Arc<Mutex<Vec<u32>>>,
     editor: Editor,
     autostart: bool,
     visible: bool,
@@ -247,10 +258,20 @@ struct App {
 }
 
 impl App {
-    fn new(start_hidden: bool) -> App {
+    fn new(start_hidden: bool, ctx: egui::Context) -> App {
         let store = load_store();
         let count = store.profiles.len();
         let (tx, rx) = channel();
+        let (tray_tx, tray_rx) = channel();
+        let tray_quit: Arc<Mutex<Option<muda::MenuId>>> =
+            Arc::new(Mutex::new(None));
+        let child_pids: Arc<Mutex<Vec<u32>>> = Arc::new(Mutex::new(Vec::new()));
+        spawn_tray_thread(
+            ctx,
+            tray_tx,
+            tray_quit.clone(),
+            child_pids.clone(),
+        );
         App {
             store,
             running: (0..count).map(|_| None).collect(),
@@ -259,8 +280,10 @@ impl App {
             rx,
             tray: None,
             tray_show: None,
-            tray_quit: None,
+            tray_quit,
             tray_profiles: Vec::new(),
+            tray_rx,
+            child_pids,
             editor: Editor::default(),
             autostart: autostart_enabled(),
             visible: !start_hidden,
@@ -313,7 +336,9 @@ impl App {
             let _ = menu.append(&PredefinedMenuItem::separator());
         }
         let quit = MenuItem::new("Quit", true, None);
-        self.tray_quit = Some(quit.id().clone());
+        if let Ok(mut slot) = self.tray_quit.lock() {
+            *slot = Some(quit.id().clone());
+        }
         let _ = menu.append(&quit);
 
         match &self.tray {
@@ -395,6 +420,9 @@ impl App {
                     "[{}] starting proxy on 127.0.0.1:{} …",
                     profile.name, profile.port
                 ));
+                if let Ok(mut pids) = self.child_pids.lock() {
+                    pids.push(child.id());
+                }
                 self.running[index] = Some(Running {
                     child,
                     status: Status::Connecting,
@@ -409,6 +437,9 @@ impl App {
 
     fn disconnect(&mut self, index: usize) {
         if let Some(mut running) = self.running[index].take() {
+            if let Ok(mut pids) = self.child_pids.lock() {
+                pids.retain(|pid| *pid != running.child.id());
+            }
             let _ = running.child.kill();
             let _ = running.child.wait();
             if let Some(profile) = self.store.profiles.get(index) {
@@ -486,6 +517,85 @@ impl App {
         if tray_dirty {
             self.build_tray();
         }
+        // Keep the shared PID list exact for the tray thread's Quit.
+        if let Ok(mut pids) = self.child_pids.lock() {
+            *pids = self
+                .running
+                .iter()
+                .flatten()
+                .map(|running| running.child.id())
+                .collect();
+        }
+    }
+}
+
+/// Forward tray menu/icon events to the app and wake it up. Quit is
+/// handled right here — kill the CLI children, then exit — because a
+/// hidden window cannot be trusted to run another frame to do it.
+fn spawn_tray_thread(
+    ctx: egui::Context,
+    tx: Sender<TrayMsg>,
+    quit_id: Arc<Mutex<Option<muda::MenuId>>>,
+    child_pids: Arc<Mutex<Vec<u32>>>,
+) {
+    std::thread::spawn(move || loop {
+        let mut acted = false;
+        while let Ok(event) = MenuEvent::receiver().try_recv() {
+            acted = true;
+            let is_quit = quit_id
+                .lock()
+                .map(|id| id.as_ref() == Some(&event.id))
+                .unwrap_or(false);
+            if is_quit {
+                if let Ok(pids) = child_pids.lock() {
+                    for pid in pids.iter() {
+                        kill_pid_tree(*pid);
+                    }
+                }
+                std::process::exit(0);
+            }
+            if tx.send(TrayMsg::Menu(event.id)).is_err() {
+                return;
+            }
+            ctx.request_repaint();
+        }
+        while let Ok(event) = TrayIconEvent::receiver().try_recv() {
+            acted = true;
+            if let TrayIconEvent::DoubleClick { .. } = event {
+                // Show immediately from here; the app also gets the
+                // message to sync its own visibility flag.
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                if tx.send(TrayMsg::DoubleClick).is_err() {
+                    return;
+                }
+                ctx.request_repaint();
+            }
+        }
+        if !acted {
+            std::thread::sleep(std::time::Duration::from_millis(80));
+        }
+    });
+}
+
+fn kill_pid_tree(pid: u32) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = Command::new("kill")
+            .arg(pid.to_string())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     }
 }
 
@@ -724,43 +834,32 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.handle_messages();
 
-        // Tray menu clicks.
-        while let Ok(event) = MenuEvent::receiver().try_recv() {
-            if Some(&event.id) == self.tray_show.as_ref() {
-                self.visible = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-            } else if Some(&event.id) == self.tray_quit.as_ref() {
-                self.quit = true;
-            } else if let Some((_, index)) =
-                self.tray_profiles.iter().find(|(id, _)| *id == event.id)
-            {
-                let index = *index;
-                self.toggle(index);
-            }
-        }
-        // Tray icon double-click opens the window.
-        while let Ok(event) = TrayIconEvent::receiver().try_recv() {
-            if let TrayIconEvent::DoubleClick { .. } = event {
-                self.visible = true;
-                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-            }
-        }
-
-        if self.quit {
-            for index in 0..self.running.len() {
-                if self.running[index].is_some() {
-                    self.disconnect(index);
+        // Tray events, forwarded by the tray thread (Quit is handled
+        // there directly, so it works even while the window is hidden).
+        while let Ok(msg) = self.tray_rx.try_recv() {
+            match msg {
+                TrayMsg::Menu(id) => {
+                    if Some(&id) == self.tray_show.as_ref() {
+                        self.visible = true;
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    } else if let Some((_, index)) =
+                        self.tray_profiles.iter().find(|(pid, _)| *pid == id)
+                    {
+                        let index = *index;
+                        self.toggle(index);
+                    }
+                }
+                TrayMsg::DoubleClick => {
+                    self.visible = true;
                 }
             }
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            return;
         }
 
         // Close button hides to tray instead of quitting.
         if ctx.input(|i| i.viewport().close_requested())
             && self.store.close_to_tray
+            && !self.quit
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
@@ -968,8 +1067,8 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "ovpn-local-proxy",
         options,
-        Box::new(move |_cc| {
-            let mut app = App::new(start_hidden);
+        Box::new(move |cc| {
+            let mut app = App::new(start_hidden, cc.egui_ctx.clone());
             app.build_tray();
             app.push_log(
                 "GUI ready. Connect a profile, then point your browser at its port."
