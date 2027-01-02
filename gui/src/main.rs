@@ -1,7 +1,7 @@
-//! ovpn-local-proxy GUI: a small Windows tray app in the spirit of the
+//! radzproxy GUI: a small Windows tray app in the spirit of the
 //! OpenVPN GUI client, except each profile runs a *local proxy port*
 //! instead of taking over the machine. The tunnel itself is still the
-//! proven CLI (`ovpn-local-proxy.exe`) spawning sing-box in userspace:
+//! proven CLI (`radzproxy.exe`) spawning sing-box in userspace:
 //! no TUN, no admin, the machine keeps its regular ISP connection and
 //! only applications pointed at 127.0.0.1:<port> use the VPN exit.
 //!
@@ -109,11 +109,18 @@ fn exe_dir() -> PathBuf {
 }
 
 fn store_path() -> PathBuf {
-    exe_dir().join("gui-profiles.json")
+    exe_dir().join("radzproxy-profiles.json")
 }
 
 fn load_store() -> Store {
-    std::fs::read_to_string(store_path())
+    // Pre-rebrand installs kept profiles in gui-profiles.json.
+    let legacy = exe_dir().join("gui-profiles.json");
+    let path = if store_path().exists() || !legacy.exists() {
+        store_path()
+    } else {
+        legacy
+    };
+    std::fs::read_to_string(path)
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
         .unwrap_or_default()
@@ -127,11 +134,11 @@ fn save_store(store: &Store) {
 
 /// The CLI that does the real work: next to this exe in the release zip.
 fn cli_path() -> Option<PathBuf> {
-    let candidate = exe_dir().join("ovpn-local-proxy.exe");
+    let candidate = exe_dir().join("radzproxy.exe");
     if candidate.exists() {
         return Some(candidate);
     }
-    let candidate = exe_dir().join("ovpn-local-proxy");
+    let candidate = exe_dir().join("radzproxy");
     if candidate.exists() {
         return Some(candidate);
     }
@@ -141,12 +148,18 @@ fn cli_path() -> Option<PathBuf> {
 // ------------------------------------------------------------- passwords
 
 fn keyring_entry(profile: &str) -> Option<keyring::Entry> {
-    keyring::Entry::new("ovpn-local-proxy-gui", profile).ok()
+    keyring::Entry::new("radzproxy-gui", profile).ok()
 }
 
 fn load_password(profile: &str) -> String {
     keyring_entry(profile)
         .and_then(|e| e.get_password().ok())
+        // Pre-rebrand credential service name.
+        .or_else(|| {
+            keyring::Entry::new("ovpn-local-proxy-gui", profile)
+                .ok()
+                .and_then(|e| e.get_password().ok())
+        })
         .unwrap_or_default()
 }
 
@@ -168,7 +181,7 @@ fn autostart_enabled() -> bool {
     use winreg::RegKey;
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     hkcu.open_subkey(r"Software\Microsoft\Windows\CurrentVersion\Run")
-        .and_then(|key| key.get_value::<String, _>("ovpn-local-proxy-gui"))
+        .and_then(|key| key.get_value::<String, _>("radzproxy-gui"))
         .is_ok()
 }
 
@@ -183,10 +196,10 @@ fn set_autostart(enabled: bool) {
         if enabled {
             if let Ok(exe) = std::env::current_exe() {
                 let value = format!("\"{}\" --tray", exe.display());
-                let _ = key.set_value("ovpn-local-proxy-gui", &value);
+                let _ = key.set_value("radzproxy-gui", &value);
             }
         } else {
-            let _ = key.delete_value("ovpn-local-proxy-gui");
+            let _ = key.delete_value("radzproxy-gui");
         }
     }
 }
@@ -313,7 +326,7 @@ impl App {
 
     fn build_tray(&mut self) {
         let menu = Menu::new();
-        let show = MenuItem::new("Open ovpn-local-proxy", true, None);
+        let show = MenuItem::new("Open radzproxy", true, None);
         self.tray_show = Some(show.id().clone());
         let _ = menu.append(&show);
         let _ = menu.append(&PredefinedMenuItem::separator());
@@ -349,7 +362,7 @@ impl App {
             None => {
                 self.tray = TrayIconBuilder::new()
                     .with_menu(Box::new(menu))
-                    .with_tooltip("ovpn-local-proxy")
+                    .with_tooltip("radzproxy")
                     .with_icon(make_icon(self.any_connected()))
                     .build()
                     .ok();
@@ -368,7 +381,7 @@ impl App {
         }
         let Some(cli) = cli_path() else {
             self.push_log(
-                "ERROR: ovpn-local-proxy.exe not found next to the GUI. \
+                "ERROR: radzproxy.exe not found next to the GUI. \
                  Keep both exes in the same folder (release zip layout)."
                     .into(),
             );
@@ -870,7 +883,7 @@ impl eframe::App for App {
 
         egui::TopBottomPanel::top("header").show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.heading("ovpn-local-proxy");
+                ui.heading("radzproxy");
                 ui.label("local proxy ports backed by OpenVPN — machine stays on ISP IP");
             });
         });
@@ -907,7 +920,7 @@ impl eframe::App for App {
             if cli_path().is_none() {
                 ui.colored_label(
                     egui::Color32::from_rgb(220, 70, 60),
-                    "ovpn-local-proxy.exe not found next to this GUI — \
+                    "radzproxy.exe not found next to this GUI — \
                      keep both exes in the same folder.",
                 );
                 ui.separator();
@@ -1058,14 +1071,14 @@ fn main() -> eframe::Result {
     let start_hidden = std::env::args().any(|a| a == "--tray");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("ovpn-local-proxy")
+            .with_title("radzproxy")
             .with_inner_size([640.0, 560.0])
             .with_min_inner_size([480.0, 400.0])
             .with_visible(!start_hidden),
         ..Default::default()
     };
     eframe::run_native(
-        "ovpn-local-proxy",
+        "radzproxy",
         options,
         Box::new(move |cc| {
             let mut app = App::new(start_hidden, cc.egui_ctx.clone());

@@ -1,4 +1,4 @@
-# ovpn-local-proxy configuration.
+# radzproxy configuration.
 # Each [[proxy]] is one local HTTP+SOCKS5 proxy port backed by one
 # OpenVPN profile. Applications pointed at the port use the VPN exit;
 # everything else on this machine keeps the regular connection.

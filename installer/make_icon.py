@@ -1,4 +1,4 @@
-"""Generate ovpn-local-proxy.ico: a green status dot in a dark ring,
+"""Generate radzproxy.ico: a green status dot in a dark ring,
 matching the tray icon the GUI draws, PNG-in-ICO."""
 
 import struct
@@ -26,6 +26,6 @@ ico = struct.pack("<HHH", 0, 1, 1)
 ico += struct.pack("<BBBBHHII", 0, 0, 0, 0, 1, 32, len(png), 6 + 16)
 ico += png
 
-with open("ovpn-local-proxy.ico", "wb") as f:
+with open("radzproxy.ico", "wb") as f:
     f.write(ico)
-print("ovpn-local-proxy.ico written,", len(ico), "bytes")
+print("radzproxy.ico written,", len(ico), "bytes")

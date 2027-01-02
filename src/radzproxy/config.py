@@ -1,4 +1,4 @@
-"""TOML configuration for ovpn-local-proxy (stdlib only, Python 3.11+)."""
+"""TOML configuration for radzproxy (stdlib only, Python 3.11+)."""
 
 from __future__ import annotations
 
@@ -116,7 +116,7 @@ def _str(raw: dict, key: str, default: str, where: str) -> str:
 def load_config(path: str | Path) -> AppConfig:
     path = Path(path).expanduser()
     if not path.is_file():
-        raise ConfigError(f"config file not found: {path} (run `ovpn-local-proxy init`)")
+        raise ConfigError(f"config file not found: {path} (run `radzproxy init`)")
     try:
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError as exc:

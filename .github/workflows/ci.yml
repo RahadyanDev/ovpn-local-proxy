@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           python -m pip install . --no-deps
-          ovpn-local-proxy --help
+          radzproxy --help
           mkdir -p /tmp/smoke && cd /tmp/smoke
-          ovpn-local-proxy init
-          ovpn-local-proxy list || true
+          radzproxy init
+          radzproxy list || true

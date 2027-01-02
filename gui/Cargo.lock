@@ -2319,20 +2319,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ovpn-local-proxy-gui"
-version = "0.2.1"
-dependencies = [
- "eframe",
- "keyring",
- "muda",
- "rfd",
- "serde",
- "serde_json",
- "tray-icon",
- "winreg",
-]
-
-[[package]]
 name = "owned_ttf_parser"
 version = "0.25.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2629,6 +2615,20 @@ name = "r-efi"
 version = "7.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+
+[[package]]
+name = "radzproxy-gui"
+version = "0.3.0"
+dependencies = [
+ "eframe",
+ "keyring",
+ "muda",
+ "rfd",
+ "serde",
+ "serde_json",
+ "tray-icon",
+ "winreg",
+]
 
 [[package]]
 name = "rand"

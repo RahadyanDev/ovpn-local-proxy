@@ -1,4 +1,7 @@
-# ovpn-local-proxy
+# radzproxy
+
+*Formerly `ovpn-local-proxy` — renamed in v0.3.0; same program, same
+profiles and ports.*
 
 Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles, through a
 [sing-box](https://github.com/SagerNet/sing-box) userspace tunnel.
@@ -44,15 +47,15 @@ Everything else ─────────────────────�
 
 ## GUI (Windows tray app)
 
-Easiest install: **`ovpn-local-proxy-<version>-setup.exe`** from
+Easiest install: **`radzproxy-<version>-setup.exe`** from
 Releases — a per-user NSIS installer (no admin) that installs to
-`%LOCALAPPDATA%\Programs\ovpn-local-proxy`, adds it to your PATH so
-`ovpn-local-proxy` works from any terminal, creates Start Menu/desktop
+`%LOCALAPPDATA%\Programs\radzproxy`, adds it to your PATH so
+`radzproxy` works from any terminal, creates Start Menu/desktop
 shortcuts, and registers an uninstaller (your profiles, `.ovpn` files
 and `sing-box.exe` are kept on uninstall). It is unsigned, so
 SmartScreen may warn. The zip remains available for portable use.
 
-The release zip also contains **`ovpn-local-proxy-gui.exe`** — a small
+The release zip also contains **`radzproxy-gui.exe`** — a small
 native Rust + [egui](https://github.com/emilk/egui) app in the spirit
 of the OpenVPN GUI client, except each profile runs a local proxy port
 instead of taking over the machine:
@@ -70,7 +73,7 @@ instead of taking over the machine:
 - Passwords for `auth-user-pass` profiles are stored in Windows
   Credential Manager, never in a file; profile metadata lives in
   `gui-profiles.json` next to the exe.
-- The GUI starts one `ovpn-local-proxy.exe` CLI process per connected
+- The GUI starts one `radzproxy.exe` CLI process per connected
   profile, so keep both exes in the same folder and `sing-box.exe` in
   `bin\` as usual.
 
@@ -79,15 +82,15 @@ Build it yourself with `cargo build --release --manifest-path gui/Cargo.toml`.
 ## Quick start (Windows)
 
 ```powershell
-git clone https://github.com/RahadyanDev/ovpn-local-proxy
-cd ovpn-local-proxy
+git clone https://github.com/RahadyanDev/radzproxy
+cd radzproxy
 pip install .
 
-ovpn-local-proxy init          # writes config.toml, creates vpn/ and bin/
+radzproxy init          # writes config.toml, creates vpn/ and bin/
 # 1. download sing-box from the releases page, put sing-box.exe in bin\
 # 2. put your profile at vpn\jp.ovpn and edit config.toml
-ovpn-local-proxy check         # validates config + .ovpn + sing-box config
-ovpn-local-proxy run           # serves 127.0.0.1:1080 until Ctrl+C
+radzproxy check         # validates config + .ovpn + sing-box config
+radzproxy run           # serves 127.0.0.1:1080 until Ctrl+C
 ```
 
 Then point a browser or app at the proxy:
@@ -135,7 +138,7 @@ extension with the same idea.
 ```powershell
 $env:OVPN_USER = "your-username"
 $env:OVPN_PASS = "your-password"
-ovpn-local-proxy run --ovpn vpn\jp.ovpn --port 1080 `
+radzproxy run --ovpn vpn\jp.ovpn --port 1080 `
     --username-env OVPN_USER --password-env OVPN_PASS
 ```
 
@@ -196,7 +199,7 @@ port to the internet.
 
 ## How it works
 
-For each proxy, ovpn-local-proxy parses the `.ovpn` with a strict
+For each proxy, radzproxy parses the `.ovpn` with a strict
 allowlist parser, generates a sing-box config with an
 `openvpn-client` endpoint (`system: false`, endpoint hostname resolved
 locally, proxied DNS detoured through the tunnel) and a `mixed`

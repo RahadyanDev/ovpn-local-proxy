@@ -104,7 +104,7 @@ def probe_exit_ip(
             path += "?" + target.query
         sock.sendall(
             f"GET {path} HTTP/1.1\r\nHost: {target.hostname}\r\n"
-            "User-Agent: ovpn-local-proxy/0.1\r\nConnection: close\r\n\r\n".encode()
+            "User-Agent: radzproxy/0.1\r\nConnection: close\r\n\r\n".encode()
         )
         chunks = []
         while True:

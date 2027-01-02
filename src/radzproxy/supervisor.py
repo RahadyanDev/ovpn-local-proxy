@@ -248,7 +248,7 @@ class ProxyRunner(threading.Thread):
 def run_proxies(config: AppConfig, sing_box: Path) -> int:
     """Run all proxies until Ctrl+C; return a process exit code."""
     stop_event = threading.Event()
-    with tempfile.TemporaryDirectory(prefix="ovpn-local-proxy-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="radzproxy-") as tmp:
         runners = [
             ProxyRunner(proxy, sing_box, Path(tmp), stop_event)
             for proxy in config.proxies

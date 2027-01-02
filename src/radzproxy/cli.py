@@ -1,4 +1,4 @@
-"""Command line interface for ovpn-local-proxy."""
+"""Command line interface for radzproxy."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from .singbox import (
 from .supervisor import run_proxies
 
 EXAMPLE_CONFIG = """\
-# ovpn-local-proxy configuration.
+# radzproxy configuration.
 # Each [[proxy]] is one local HTTP+SOCKS5 proxy port backed by one
 # OpenVPN profile. Applications pointed at the port use the VPN exit;
 # everything else on this machine keeps the regular connection.
@@ -116,8 +116,8 @@ def cmd_init(args: argparse.Namespace) -> int:
     print("  1. put sing-box >= 1.14 in bin/ (sing-box.exe on Windows)")
     print("     https://github.com/SagerNet/sing-box/releases")
     print("  2. put your .ovpn file in vpn/ and edit the config")
-    print("  3. ovpn-local-proxy check")
-    print("  4. ovpn-local-proxy run")
+    print("  3. radzproxy check")
+    print("  4. radzproxy run")
     return 0
 
 
@@ -160,7 +160,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             parsed, parsed.remotes[0], proxy.username, proxy.password
         )
         generated = build_config(proxy, endpoint)
-        with tempfile.TemporaryDirectory(prefix="ovpn-local-proxy-check-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="radzproxy-check-") as tmp:
             path = Path(tmp) / "config.json"
             path.write_text(json.dumps(generated), encoding="utf-8")
             result = subprocess.run(
@@ -181,7 +181,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     binary = find_sing_box(config.sing_box_bin, base_dir=config.base_dir)
     version = check_sing_box(binary)
     print(
-        f"ovpn-local-proxy {__version__} | sing-box {'.'.join(map(str, version))} "
+        f"radzproxy {__version__} | sing-box {'.'.join(map(str, version))} "
         f"| {len(config.proxies)} proxy(ies), Ctrl+C to stop",
         flush=True,
     )
@@ -190,7 +190,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="ovpn-local-proxy",
+        prog="radzproxy",
         description=(
             "Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles "
             "through a sing-box userspace tunnel. No TUN, no admin, "

@@ -1,8 +1,8 @@
 [package]
-name = "ovpn-local-proxy-gui"
-version = "0.2.2"
+name = "radzproxy-gui"
+version = "0.3.0"
 edition = "2021"
-description = "Windows tray GUI for ovpn-local-proxy: local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles"
+description = "Windows tray GUI for radzproxy: local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles"
 license = "MIT"
 
 [dependencies]

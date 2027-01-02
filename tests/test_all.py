@@ -9,11 +9,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from ovpn_local_proxy.config import ConfigError, ProxyConfig, load_config
-from ovpn_local_proxy.ovpn import OvpnError, parse_ovpn
-from ovpn_local_proxy.probe import probe_exit_ip
-from ovpn_local_proxy.singbox import build_config, openvpn_endpoint
-from ovpn_local_proxy.supervisor import backoff_delay
+from radzproxy.config import ConfigError, ProxyConfig, load_config
+from radzproxy.ovpn import OvpnError, parse_ovpn
+from radzproxy.probe import probe_exit_ip
+from radzproxy.singbox import build_config, openvpn_endpoint
+from radzproxy.supervisor import backoff_delay
 
 
 def pem(kind: str) -> str:

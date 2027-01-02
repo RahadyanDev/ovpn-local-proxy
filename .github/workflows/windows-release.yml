@@ -22,27 +22,27 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install pyinstaller
-          python -m PyInstaller --onefile --name ovpn-local-proxy `
+          python -m PyInstaller --onefile --name radzproxy `
             --paths src entry.py
-          .\dist\ovpn-local-proxy.exe --help
+          .\dist\radzproxy.exe --help
       - name: Build tray GUI (Rust + egui)
         shell: pwsh
         run: |
           cargo build --release --manifest-path gui/Cargo.toml
-          Get-Item gui/target/release/ovpn-local-proxy-gui.exe |
+          Get-Item gui/target/release/radzproxy-gui.exe |
             Select-Object Name, Length
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force package/vpn, package/bin | Out-Null
-          Copy-Item dist/ovpn-local-proxy.exe package/
-          Copy-Item gui/target/release/ovpn-local-proxy-gui.exe package/
+          Copy-Item dist/radzproxy.exe package/
+          Copy-Item gui/target/release/radzproxy-gui.exe package/
           Copy-Item config.example.toml package/config.toml
           Copy-Item README.md, LICENSE package/
           "Put sing-box.exe (>= 1.14) in this folder: https://github.com/SagerNet/sing-box/releases" |
             Out-File package/bin/README.txt
           "Put your .ovpn files in this folder." | Out-File package/vpn/README.txt
-          Compress-Archive package/* ovpn-local-proxy-windows.zip
+          Compress-Archive package/* radzproxy-windows.zip
       - name: Install NSIS
         shell: pwsh
         run: |
@@ -59,17 +59,17 @@ jobs:
       - name: Build setup.exe (NSIS, per-user)
         shell: pwsh
         run: |
-          $version = "0.2.2"
+          $version = "0.3.0"
           if ($env:GITHUB_REF -like "refs/tags/v*") {
             $version = $env:GITHUB_REF_NAME.TrimStart("v")
           }
-          makensis "/DVERSION=$version" installer\ovpn-local-proxy.nsi
+          makensis "/DVERSION=$version" installer\radzproxy.nsi
           Get-ChildItem dist\*-setup.exe | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
-          name: ovpn-local-proxy-windows
+          name: radzproxy-windows
           path: |
-            ovpn-local-proxy-windows.zip
+            radzproxy-windows.zip
             dist/*-setup.exe
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
@@ -79,7 +79,7 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $setup = Get-ChildItem dist\*-setup.exe | Select-Object -First 1
-          gh release create $tag ovpn-local-proxy-windows.zip $setup.FullName `
-            --title "ovpn-local-proxy $tag" `
-            --notes "Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles through a sing-box userspace tunnel. No TUN, no admin, the machine keeps its regular connection. Easiest install: ovpn-local-proxy-$($tag.TrimStart('v'))-setup.exe (per-user, no admin, Start Menu + PATH + uninstaller; unsigned, SmartScreen may warn). Or use the zip (CLI + tray GUI). Either way download sing-box >= 1.14 separately and put sing-box.exe in the bin folder.`n`n---`nMade by Brudzewo Muse AI" `
+          gh release create $tag radzproxy-windows.zip $setup.FullName `
+            --title "radzproxy $tag" `
+            --notes "Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles through a sing-box userspace tunnel. No TUN, no admin, the machine keeps its regular connection. Easiest install: radzproxy-$($tag.TrimStart('v'))-setup.exe (per-user, no admin, Start Menu + PATH + uninstaller; unsigned, SmartScreen may warn). Or use the zip (CLI + tray GUI). Either way download sing-box >= 1.14 separately and put sing-box.exe in the bin folder.`n`n---`nMade by Brudzewo Muse AI" `
             --verify-tag
