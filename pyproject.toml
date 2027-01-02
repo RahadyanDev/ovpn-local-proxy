@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ovpn-local-proxy"
-version = "0.2.1"
+version = "0.2.2"
 description = "Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles through a sing-box userspace tunnel (no TUN, no admin, machine keeps its regular connection)"
 readme = "README.md"
 requires-python = ">=3.11"

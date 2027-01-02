@@ -44,6 +44,14 @@ Everything else ─────────────────────�
 
 ## GUI (Windows tray app)
 
+Easiest install: **`ovpn-local-proxy-<version>-setup.exe`** from
+Releases — a per-user NSIS installer (no admin) that installs to
+`%LOCALAPPDATA%\Programs\ovpn-local-proxy`, adds it to your PATH so
+`ovpn-local-proxy` works from any terminal, creates Start Menu/desktop
+shortcuts, and registers an uninstaller (your profiles, `.ovpn` files
+and `sing-box.exe` are kept on uninstall). It is unsigned, so
+SmartScreen may warn. The zip remains available for portable use.
+
 The release zip also contains **`ovpn-local-proxy-gui.exe`** — a small
 native Rust + [egui](https://github.com/emilk/egui) app in the spirit
 of the OpenVPN GUI client, except each profile runs a local proxy port

@@ -43,10 +43,34 @@ jobs:
             Out-File package/bin/README.txt
           "Put your .ovpn files in this folder." | Out-File package/vpn/README.txt
           Compress-Archive package/* ovpn-local-proxy-windows.zip
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          $nsisDir = "C:\Program Files (x86)\NSIS"
+          if (-not (Test-Path "$nsisDir\makensis.exe") -and
+              -not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            choco install nsis -y --no-progress
+          }
+          if (Test-Path "$nsisDir\makensis.exe") {
+            Add-Content $env:GITHUB_PATH $nsisDir
+            $env:Path += ";$nsisDir"
+          }
+          makensis /VERSION
+      - name: Build setup.exe (NSIS, per-user)
+        shell: pwsh
+        run: |
+          $version = "0.2.2"
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $version = $env:GITHUB_REF_NAME.TrimStart("v")
+          }
+          makensis "/DVERSION=$version" installer\ovpn-local-proxy.nsi
+          Get-ChildItem dist\*-setup.exe | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
           name: ovpn-local-proxy-windows
-          path: ovpn-local-proxy-windows.zip
+          path: |
+            ovpn-local-proxy-windows.zip
+            dist/*-setup.exe
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
@@ -54,7 +78,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
-          gh release create $tag ovpn-local-proxy-windows.zip `
+          $setup = Get-ChildItem dist\*-setup.exe | Select-Object -First 1
+          gh release create $tag ovpn-local-proxy-windows.zip $setup.FullName `
             --title "ovpn-local-proxy $tag" `
-            --notes "Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles through a sing-box userspace tunnel. No TUN, no admin, the machine keeps its regular connection. Includes ovpn-local-proxy-gui.exe, a Windows tray GUI (add .ovpn profiles, connect per port, copy proxy address). Download sing-box >= 1.14 separately and put sing-box.exe in bin/.`n`n---`nMade by Brudzewo Muse AI" `
+            --notes "Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles through a sing-box userspace tunnel. No TUN, no admin, the machine keeps its regular connection. Easiest install: ovpn-local-proxy-$($tag.TrimStart('v'))-setup.exe (per-user, no admin, Start Menu + PATH + uninstaller; unsigned, SmartScreen may warn). Or use the zip (CLI + tray GUI). Either way download sing-box >= 1.14 separately and put sing-box.exe in the bin folder.`n`n---`nMade by Brudzewo Muse AI" `
             --verify-tag
