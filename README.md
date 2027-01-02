@@ -220,4 +220,4 @@ MIT. sing-box is a separate project (GPL-3.0-or-later) and is not
 bundled; download it from its own releases page.
 
 ---
-Made by Brudzewo Muse AI
+Made by Brudzewo Muse AI · Owned by [RahadyanRizqy](https://github.com/RahadyanRizqy)
