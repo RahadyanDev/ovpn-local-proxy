@@ -42,6 +42,32 @@ Everything else ─────────────────────�
 - sing-box >= 1.14, official release binaries:
   <https://github.com/SagerNet/sing-box/releases>
 
+## GUI (Windows tray app)
+
+The release zip also contains **`ovpn-local-proxy-gui.exe`** — a small
+native Rust + [egui](https://github.com/emilk/egui) app in the spirit
+of the OpenVPN GUI client, except each profile runs a local proxy port
+instead of taking over the machine:
+
+- Add a profile by picking an `.ovpn` file (it is copied into `vpn/`,
+  together with any sibling cert/key files it references), choose its
+  local port, and Connect. The status dot turns green with the exit IP
+  once the tunnel is verified.
+- Lives in the **system tray**: the tray menu connects/disconnects each
+  profile, double-click reopens the window, the close button hides to
+  tray, and an optional "Start with Windows" starts it hidden in the
+  tray (`--tray`).
+- One click copies the `http://` or `socks5://` proxy address for
+  ZeroOmega, Chromium/Patchright, or any other app.
+- Passwords for `auth-user-pass` profiles are stored in Windows
+  Credential Manager, never in a file; profile metadata lives in
+  `gui-profiles.json` next to the exe.
+- The GUI starts one `ovpn-local-proxy.exe` CLI process per connected
+  profile, so keep both exes in the same folder and `sing-box.exe` in
+  `bin\` as usual.
+
+Build it yourself with `cargo build --release --manifest-path gui/Cargo.toml`.
+
 ## Quick start (Windows)
 
 ```powershell

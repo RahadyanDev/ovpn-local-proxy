@@ -21,3 +21,7 @@ dist/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# GUI (Rust)
+gui/target/
+gui-profiles.json

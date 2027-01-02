@@ -25,11 +25,18 @@ jobs:
           python -m PyInstaller --onefile --name ovpn-local-proxy `
             --paths src entry.py
           .\dist\ovpn-local-proxy.exe --help
+      - name: Build tray GUI (Rust + egui)
+        shell: pwsh
+        run: |
+          cargo build --release --manifest-path gui/Cargo.toml
+          Get-Item gui/target/release/ovpn-local-proxy-gui.exe |
+            Select-Object Name, Length
       - name: Package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force package/vpn, package/bin | Out-Null
           Copy-Item dist/ovpn-local-proxy.exe package/
+          Copy-Item gui/target/release/ovpn-local-proxy-gui.exe package/
           Copy-Item config.example.toml package/config.toml
           Copy-Item README.md, LICENSE package/
           "Put sing-box.exe (>= 1.14) in this folder: https://github.com/SagerNet/sing-box/releases" |
@@ -49,5 +56,5 @@ jobs:
           $tag = "${{ github.ref_name }}"
           gh release create $tag ovpn-local-proxy-windows.zip `
             --title "ovpn-local-proxy $tag" `
-            --notes "Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles through a sing-box userspace tunnel. No TUN, no admin, the machine keeps its regular connection. Download sing-box >= 1.14 separately and put sing-box.exe in bin/.`n`n---`nMade by Brudzewo Muse AI" `
+            --notes "Local HTTP+SOCKS5 proxy ports backed by OpenVPN profiles through a sing-box userspace tunnel. No TUN, no admin, the machine keeps its regular connection. Includes ovpn-local-proxy-gui.exe, a Windows tray GUI (add .ovpn profiles, connect per port, copy proxy address). Download sing-box >= 1.14 separately and put sing-box.exe in bin/.`n`n---`nMade by Brudzewo Muse AI" `
             --verify-tag
